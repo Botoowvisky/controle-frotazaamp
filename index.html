@@ -1,1 +1,1041 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0d1117">
+<title>FleetControl</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+:root{--bg:#0d1117;--bg2:#161b22;--bg3:#21262d;--border:rgba(255,255,255,0.08);--border2:rgba(255,255,255,0.15);--text:#e6edf3;--text2:#8b949e;--text3:#6e7681;--accent:#3fb950;--accent2:#2ea043;--glow:rgba(63,185,80,0.15);--blue:#58a6ff;--orange:#f0883e;--red:#f85149;--yellow:#d29922;--purple:#bc8cff;--r:10px;--rl:16px;}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+html,body{height:100%;overflow:hidden;}
+body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);font-size:14px;}
+h1,h2,h3,h4{font-family:'Syne',sans-serif;}
 
+.screen{position:fixed;inset:0;display:none;flex-direction:column;overflow:hidden;}
+.screen.active{display:flex;}
+
+/* SPLASH */
+#sc-splash{align-items:center;justify-content:center;gap:20px;background:var(--bg);}
+.sp-logo{width:88px;height:88px;background:var(--accent);border-radius:24px;display:flex;align-items:center;justify-content:center;font-size:44px;box-shadow:0 0 80px rgba(63,185,80,.35);}
+.sp-title{font-family:'Syne',sans-serif;font-size:34px;font-weight:800;}
+.sp-title em{color:var(--accent);font-style:normal;}
+.sp-sub{color:var(--text2);font-size:15px;}
+.gps-box{background:var(--bg2);border:1px solid var(--border2);border-radius:var(--rl);padding:28px 24px;margin:0 24px;text-align:center;max-width:380px;width:100%;}
+.gps-box .gi{font-size:52px;margin-bottom:14px;}
+.gps-box h3{font-size:19px;margin-bottom:8px;}
+.gps-box p{font-size:13px;color:var(--text2);margin-bottom:20px;line-height:1.65;}
+
+/* AUTH */
+#sc-auth{align-items:center;justify-content:center;overflow-y:auto;background:var(--bg);}
+.auth-box{background:var(--bg2);border:1px solid var(--border);border-radius:var(--rl);padding:36px;width:100%;max-width:420px;margin:20px;}
+.a-logo{display:flex;align-items:center;gap:12px;margin-bottom:28px;}
+.a-logo .al-i{width:40px;height:40px;background:var(--accent);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:20px;}
+.a-logo span{font-family:'Syne',sans-serif;font-size:22px;font-weight:700;}
+.a-logo span em{color:var(--accent);font-style:normal;}
+.a-tabs{display:flex;border-bottom:1px solid var(--border);margin-bottom:24px;}
+.a-tab{flex:1;padding:10px;text-align:center;cursor:pointer;color:var(--text2);font-weight:500;border-bottom:2px solid transparent;margin-bottom:-1px;transition:all .2s;}
+.a-tab.active{color:var(--accent);border-bottom-color:var(--accent);}
+.pending-info{background:rgba(210,153,34,.1);border:1px solid rgba(210,153,34,.3);border-radius:var(--r);padding:12px;font-size:13px;color:var(--yellow);text-align:center;margin-bottom:14px;}
+
+/* DRIVER */
+#sc-driver{background:var(--bg);}
+.d-header{padding:18px 18px 0;display:flex;align-items:center;justify-content:space-between;}
+.d-logo{font-family:'Syne',sans-serif;font-size:18px;font-weight:700;}
+.d-logo em{color:var(--accent);font-style:normal;}
+.spd-pill{display:flex;align-items:baseline;gap:4px;font-family:'Syne',sans-serif;}
+.spd-num{font-size:44px;font-weight:800;color:var(--accent);transition:color .3s;line-height:1;}
+.spd-unit{font-size:13px;color:var(--text2);}
+.spd-pill.warn .spd-num{color:var(--yellow);}
+.spd-pill.danger .spd-num{color:var(--red);}
+.d-body{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px;gap:18px;}
+
+/* Big button */
+.big-btn{width:190px;height:190px;border-radius:50%;border:none;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;font-family:'Syne',sans-serif;font-weight:800;font-size:20px;position:relative;overflow:visible;transition:transform .15s;}
+.big-btn:active{transform:scale(.95);}
+.big-btn.go{background:var(--accent);color:#000;box-shadow:0 0 40px rgba(63,185,80,.4);}
+.big-btn.stop{background:var(--red);color:#fff;box-shadow:0 0 40px rgba(248,81,73,.4);}
+.big-btn .bi{font-size:48px;line-height:1;}
+.pr{position:absolute;inset:-12px;border-radius:50%;border:3px solid currentColor;opacity:0;animation:pr 2s infinite;}
+@keyframes pr{0%{transform:scale(.88);opacity:.5;}100%{transform:scale(1.08);opacity:0;}}
+
+.trip-card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--rl);padding:14px;width:100%;max-width:340px;}
+.tc-row{display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid var(--border);font-size:14px;}
+.tc-row:last-child{border-bottom:none;}
+.tc-val{font-weight:600;color:var(--accent);}
+.d-map{width:100%;max-width:340px;height:180px;border-radius:var(--rl);overflow:hidden;border:1px solid var(--border);}
+
+/* ADMIN */
+#sc-admin{flex-direction:row;}
+.sidebar{width:240px;background:var(--bg2);border-right:1px solid var(--border);display:flex;flex-direction:column;height:100%;overflow-y:auto;flex-shrink:0;}
+.sb-logo{padding:18px;display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--border);}
+.sb-logo .sli{width:30px;height:30px;background:var(--accent);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:15px;}
+.sb-logo span{font-family:'Syne',sans-serif;font-size:16px;font-weight:700;}
+.sb-logo span em{color:var(--accent);font-style:normal;}
+.sb-nav{flex:1;padding:8px;}
+.ns{font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:.1em;padding:13px 10px 4px;font-weight:600;}
+.ni{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:8px;cursor:pointer;color:var(--text2);font-size:13px;transition:all .15s;margin-bottom:2px;}
+.ni:hover{background:var(--bg3);color:var(--text);}
+.ni.active{background:var(--glow);color:var(--accent);}
+.ni .nii{font-size:17px;width:20px;text-align:center;}
+.nb{margin-left:auto;background:var(--red);color:#fff;font-size:10px;font-weight:700;padding:2px 6px;border-radius:10px;}
+.sb-user{padding:12px;border-top:1px solid var(--border);display:flex;align-items:center;gap:10px;}
+.ua{width:32px;height:32px;border-radius:50%;background:var(--accent);display:flex;align-items:center;justify-content:center;font-family:'Syne',sans-serif;font-weight:700;font-size:12px;color:#000;flex-shrink:0;}
+.ui{flex:1;min-width:0;}
+.ui .un{font-size:12px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.ui .ur{font-size:10px;color:var(--text2);}
+.lb{background:none;border:none;color:var(--text3);cursor:pointer;font-size:16px;}
+.lb:hover{color:var(--red);}
+.a-main{flex:1;overflow-y:auto;padding:22px;}
+.page{display:none;}
+.page.active{display:block;}
+.ph{margin-bottom:20px;display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap;}
+.ph h2{font-size:19px;font-weight:700;}
+.ph p{color:var(--text2);font-size:13px;margin-top:2px;}
+
+/* Components */
+.btn{padding:9px 16px;border:none;border-radius:var(--r);font-family:'Syne',sans-serif;font-size:13px;font-weight:600;cursor:pointer;transition:all .2s;display:inline-flex;align-items:center;gap:6px;}
+.btn-p{background:var(--accent);color:#000;}
+.btn-p:hover{background:var(--accent2);}
+.btn-s{background:transparent;color:var(--text);border:1px solid var(--border2);}
+.btn-s:hover{background:var(--bg3);}
+.btn-d{background:var(--red);color:#fff;}
+.btn-d:hover{opacity:.85;}
+.btn-b{background:var(--blue);color:#000;}
+.btn-sm{padding:5px 11px;font-size:12px;}
+.btn-lg{padding:13px 22px;font-size:15px;border-radius:var(--rl);}
+.btn-fw{width:100%;justify-content:center;}
+
+.fg{margin-bottom:13px;}
+.fg label{display:block;font-size:12px;color:var(--text2);margin-bottom:4px;font-weight:500;}
+.fg input,.fg select,.fg textarea{width:100%;padding:9px 12px;background:var(--bg3);border:1px solid var(--border);border-radius:var(--r);color:var(--text);font-family:'DM Sans',sans-serif;font-size:14px;outline:none;transition:border .2s;}
+.fg input:focus,.fg select:focus,.fg textarea:focus{border-color:var(--accent);}
+.fg select option{background:var(--bg3);}
+.fg textarea{resize:vertical;min-height:65px;}
+.fr{display:grid;grid-template-columns:1fr 1fr;gap:11px;}
+.err{color:var(--red);font-size:12px;margin-top:5px;text-align:center;}
+
+.card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--rl);overflow:hidden;margin-bottom:14px;}
+.ch{padding:13px 17px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:10px;}
+.ch h3{font-size:14px;font-weight:600;}
+.cb{padding:0;}
+
+.sg{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:18px;}
+.sc{background:var(--bg2);border:1px solid var(--border);border-radius:var(--rl);padding:15px;}
+.sc .sl{font-size:11px;color:var(--text2);margin-bottom:5px;font-weight:500;text-transform:uppercase;letter-spacing:.05em;}
+.sc .sv{font-family:'Syne',sans-serif;font-size:24px;font-weight:700;}
+.sc .ss{font-size:11px;color:var(--text2);margin-top:2px;}
+.sc.blue .sv{color:var(--blue);}.sc.green .sv{color:var(--accent);}.sc.orange .sv{color:var(--orange);}.sc.red .sv{color:var(--red);}
+
+table{width:100%;border-collapse:collapse;}
+th{padding:9px 13px;text-align:left;font-size:11px;color:var(--text2);text-transform:uppercase;letter-spacing:.05em;font-weight:600;border-bottom:1px solid var(--border);background:var(--bg3);}
+td{padding:10px 13px;font-size:13px;border-bottom:1px solid var(--border);}
+tr:last-child td{border-bottom:none;}
+tr:hover td{background:rgba(255,255,255,0.02);}
+
+.badge{display:inline-flex;align-items:center;gap:4px;padding:3px 8px;border-radius:20px;font-size:11px;font-weight:600;}
+.badge .dot{width:5px;height:5px;border-radius:50%;background:currentColor;}
+.bg-g{background:rgba(63,185,80,.15);color:var(--accent);}
+.bg-r{background:rgba(248,81,73,.15);color:var(--red);}
+.bg-b{background:rgba(88,166,255,.15);color:var(--blue);}
+.bg-o{background:rgba(240,136,62,.15);color:var(--orange);}
+.bg-y{background:rgba(210,153,34,.15);color:var(--yellow);}
+.bg-pu{background:rgba(188,140,255,.15);color:var(--purple);}
+
+.mo{position:fixed;inset:0;background:rgba(0,0,0,.8);z-index:500;display:none;align-items:center;justify-content:center;padding:16px;}
+.mo.open{display:flex;}
+.modal{background:var(--bg2);border:1px solid var(--border2);border-radius:var(--rl);padding:22px;width:100%;max-width:500px;max-height:92vh;overflow-y:auto;}
+.modal h3{font-size:16px;font-weight:700;margin-bottom:16px;}
+.mf{display:flex;gap:10px;justify-content:flex-end;margin-top:18px;}
+.mf .btn{min-width:80px;}
+
+.conf-ov{position:fixed;inset:0;background:rgba(0,0,0,.88);z-index:600;display:none;align-items:center;justify-content:center;padding:24px;}
+.conf-ov.open{display:flex;}
+.conf-box{background:var(--bg2);border:2px solid var(--red);border-radius:24px;padding:30px;width:100%;max-width:340px;text-align:center;}
+.conf-box .ci{font-size:52px;margin-bottom:10px;}
+.conf-box h3{font-size:19px;margin-bottom:8px;}
+.conf-box p{font-size:13px;color:var(--text2);margin-bottom:22px;line-height:1.6;}
+.conf-btns{display:flex;gap:12px;}
+.conf-btns .btn{flex:1;justify-content:center;}
+
+#toasts{position:fixed;bottom:22px;right:22px;z-index:900;display:flex;flex-direction:column;gap:7px;pointer-events:none;}
+.toast{background:var(--bg2);border:1px solid var(--border2);border-radius:var(--r);padding:11px 15px;font-size:13px;display:flex;align-items:center;gap:8px;animation:tIn .25s ease;min-width:250px;pointer-events:auto;}
+.toast.success{border-left:3px solid var(--accent);}
+.toast.error{border-left:3px solid var(--red);}
+.toast.info{border-left:3px solid var(--blue);}
+.toast.warning{border-left:3px solid var(--yellow);}
+@keyframes tIn{from{transform:translateX(40px);opacity:0;}to{transform:none;opacity:1;}}
+
+.empty{text-align:center;padding:40px 20px;color:var(--text2);}
+.empty .ei{font-size:36px;margin-bottom:10px;opacity:.4;}
+
+/* Vistoria */
+.vstep{display:none;}
+.vstep.active{display:block;}
+.vpg{display:flex;gap:5px;margin-bottom:14px;}
+.vpd{flex:1;height:4px;border-radius:2px;background:var(--bg3);}
+.vpd.done{background:var(--accent);}
+.vpd.cur{background:var(--blue);}
+.cg{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px;}
+.ci-c{background:var(--bg3);border:2px solid var(--border);border-radius:12px;padding:10px 8px;text-align:center;transition:all .2s;}
+.ci-c.ok{border-color:var(--accent);background:rgba(63,185,80,.07);}
+.ci-c.avaria{border-color:var(--red);background:rgba(248,81,73,.07);}
+.ci-c.faltando{border-color:var(--yellow);background:rgba(210,153,34,.07);}
+.ci-c .cii{font-size:24px;margin-bottom:4px;}
+.ci-c .cil{font-size:11px;font-weight:500;margin-bottom:6px;line-height:1.3;}
+.cibs{display:flex;gap:3px;justify-content:center;flex-wrap:wrap;}
+.cib{padding:3px 7px;border-radius:14px;border:1px solid var(--border2);background:transparent;color:var(--text2);font-size:10px;cursor:pointer;font-family:'DM Sans',sans-serif;transition:all .15s;}
+.cib:hover{background:var(--bg2);}
+.cib.sok{background:rgba(63,185,80,.2);border-color:var(--accent);color:var(--accent);font-weight:600;}
+.cib.sav{background:rgba(248,81,73,.2);border-color:var(--red);color:var(--red);font-weight:600;}
+.cib.sfa{background:rgba(210,153,34,.2);border-color:var(--yellow);color:var(--yellow);font-weight:600;}
+.pz{border:2px dashed var(--border2);border-radius:var(--rl);padding:16px;text-align:center;cursor:pointer;display:block;margin-bottom:8px;transition:border-color .2s;}
+.pz:hover{border-color:var(--blue);}
+.pz input{display:none;}
+.pgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin-bottom:7px;}
+.pthumb{position:relative;aspect-ratio:1;border-radius:7px;overflow:hidden;border:1px solid var(--border);}
+.pthumb img{width:100%;height:100%;object-fit:cover;}
+.pthumb .pdel{position:absolute;top:3px;right:3px;width:19px;height:19px;background:rgba(0,0,0,.75);border:none;color:#fff;border-radius:50%;cursor:pointer;font-size:10px;}
+
+/* plate */
+.plate-box{background:var(--bg3);border:2px solid var(--yellow);border-radius:var(--r);padding:12px;text-align:center;margin-bottom:10px;}
+.plate-box .pb-pl{font-family:'Syne',sans-serif;font-size:26px;font-weight:800;letter-spacing:.1em;color:var(--yellow);}
+
+/* search */
+.sr{display:flex;gap:9px;margin-bottom:12px;}
+.sr input,.sr select{background:var(--bg2);border:1px solid var(--border);border-radius:var(--r);color:var(--text);padding:8px 11px;font-family:'DM Sans',sans-serif;font-size:13px;outline:none;}
+.sr input{flex:1;}
+.sr input:focus{border-color:var(--accent);}
+
+.live-dot{width:7px;height:7px;border-radius:50%;background:var(--accent);animation:p 1.5s infinite;display:inline-block;}
+@keyframes p{0%,100%{opacity:1;}50%{opacity:.3;}}
+
+/* report */
+.rdc{background:var(--bg2);border:1px solid var(--border);border-radius:var(--rl);padding:15px;margin-bottom:11px;}
+.rdc.alert-c{border-color:rgba(248,81,73,.4);background:rgba(248,81,73,.04);}
+.rdc-h{display:flex;align-items:center;justify-content:space-between;margin-bottom:11px;flex-wrap:wrap;gap:8px;}
+.rdc-s{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;}
+.rs{background:var(--bg3);border-radius:var(--r);padding:9px;text-align:center;}
+.rs .rv{font-family:'Syne',sans-serif;font-size:17px;font-weight:700;}
+.rs .rl{font-size:10px;color:var(--text2);margin-top:2px;}
+
+/* map containers */
+#admin-map{width:100%;height:380px;border-radius:var(--rl);border:1px solid var(--border);}
+#d-map-el{width:100%;height:100%;}
+#trip-map-c{height:280px;border-radius:var(--r);overflow:hidden;margin-top:12px;border:1px solid var(--border);}
+
+@media(max-width:768px){
+  #sc-admin{flex-direction:column;}
+  .sidebar{width:100%;height:auto;flex-direction:row;border-right:none;border-bottom:1px solid var(--border);}
+  .sb-logo,.sb-user{display:none;}
+  .sb-nav{display:flex;flex-direction:row;padding:5px;gap:3px;overflow-x:auto;}
+  .ns{display:none;}
+  .ni{flex-direction:column;gap:2px;font-size:10px;padding:7px 9px;min-width:65px;border-radius:8px;}
+  .ni .nii{font-size:20px;width:auto;}
+  .a-main{padding:14px;}
+  .sg{grid-template-columns:1fr 1fr;}
+  .fr{grid-template-columns:1fr;}
+  .cg{grid-template-columns:1fr;}
+}
+
+@media print{
+  .sidebar,.d-header,.btn,.sr,#toasts,.conf-ov,.mo{display:none!important;}
+  .a-main{padding:0;}
+  .screen{position:static!important;display:block!important;overflow:visible!important;}
+  body,html{overflow:visible!important;height:auto!important;}
+  .page{display:block!important;}
+}
+</style>
+</head>
+<body>
+
+<!-- SPLASH -->
+<div class="screen active" id="sc-splash">
+  <div class="sp-logo">🚛</div>
+  <div class="sp-title">Fleet<em>Control</em></div>
+  <div class="sp-sub">Sistema de Controle de Frota</div>
+  <div class="gps-box" id="gps-box" style="display:none">
+    <div class="gi">📍</div>
+    <h3>GPS Obrigatório</h3>
+    <p>Este aplicativo precisa do GPS ativado para registrar trajetos e monitorar velocidade. Sem GPS não é possível acessar o sistema.</p>
+    <button class="btn btn-p btn-fw btn-lg" onclick="requestGPS()">📍 Ativar GPS e Continuar</button>
+  </div>
+  <div id="sp-msg" style="color:var(--text2);font-size:13px">Iniciando...</div>
+</div>
+
+<!-- AUTH -->
+<div class="screen" id="sc-auth">
+  <div class="auth-box">
+    <div class="a-logo"><div class="al-i">🚛</div><span>Fleet<em>Control</em></span></div>
+    <div class="a-tabs">
+      <div class="a-tab active" onclick="authTab('login')">Entrar</div>
+      <div class="a-tab" onclick="authTab('register')">Criar conta</div>
+    </div>
+    <div id="auth-login">
+      <div class="fg"><label>E-mail</label><input type="email" id="le" placeholder="seu@email.com" autocomplete="email"></div>
+      <div class="fg"><label>Senha</label><input type="password" id="lp" placeholder="••••••••" autocomplete="current-password"></div>
+      <div id="lerr" class="err" style="display:none"></div>
+      <button class="btn btn-p btn-fw btn-lg" onclick="doLogin()" style="margin-top:10px">Entrar</button>
+    </div>
+    <div id="auth-reg" style="display:none">
+      <div class="fr">
+        <div class="fg"><label>Nome</label><input type="text" id="rn" placeholder="Nome"></div>
+        <div class="fg"><label>Sobrenome</label><input type="text" id="rl" placeholder="Sobrenome"></div>
+      </div>
+      <div class="fg"><label>E-mail</label><input type="email" id="re" placeholder="seu@email.com"></div>
+      <div class="fg"><label>Senha</label><input type="password" id="rp" placeholder="Mínimo 6 caracteres"></div>
+      <div class="fg"><label>Perfil</label>
+        <select id="rr"><option value="motorista">Motorista</option><option value="operador">Operador</option><option value="admin">Administrador</option></select>
+      </div>
+      <div id="rerr" class="err" style="display:none"></div>
+      <div class="pending-info" style="margin-top:10px">⏳ Conta fica pendente até o administrador aprovar.</div>
+      <button class="btn btn-p btn-fw btn-lg" onclick="doRegister()">Criar Conta</button>
+    </div>
+  </div>
+</div>
+
+<!-- DRIVER -->
+<div class="screen" id="sc-driver">
+  <div class="d-header">
+    <div class="d-logo">Fleet<em>Control</em></div>
+    <div style="display:flex;align-items:center;gap:12px">
+      <div class="spd-pill" id="spd-pill"><span class="spd-num" id="spd-num">0</span><span class="spd-unit">km/h</span></div>
+      <button class="btn btn-s btn-sm" onclick="doLogout()">Sair</button>
+    </div>
+  </div>
+
+  <div class="d-body">
+    <!-- IDLE -->
+    <div id="d-idle" style="display:flex;flex-direction:column;align-items:center;gap:16px;width:100%;max-width:340px">
+      <p style="font-size:15px;color:var(--text2);text-align:center">Olá, <strong id="d-welcome" style="color:var(--text)">Motorista</strong>!</p>
+      <button class="big-btn go" onclick="driverStart()">
+        <div class="pr"></div>
+        <div class="bi">🚀</div>
+        INICIAR<br>VIAGEM
+      </button>
+      <p style="font-size:12px;color:var(--text3);text-align:center">Pressione o botão para iniciar</p>
+    </div>
+
+    <!-- RUNNING -->
+    <div id="d-run" style="display:none;flex-direction:column;align-items:center;gap:14px;width:100%;max-width:340px">
+      <div class="trip-card">
+        <div class="tc-row"><span>Status</span><span class="tc-val"><span class="live-dot"></span> Em viagem</span></div>
+        <div class="tc-row"><span>Veículo</span><span class="tc-val" id="d-vname">—</span></div>
+        <div class="tc-row"><span>Placa</span><span class="tc-val" id="d-vplate">—</span></div>
+        <div class="tc-row"><span>Início</span><span class="tc-val" id="d-stime">—</span></div>
+        <div class="tc-row"><span>Duração</span><span class="tc-val" id="d-dur">00:00:00</span></div>
+        <div class="tc-row" id="d-pause-row" style="display:none"><span>Pausa detectada</span><span class="tc-val" style="color:var(--yellow)">⏸</span></div>
+      </div>
+      <div class="d-map" id="d-map"></div>
+      <button class="big-btn stop" onclick="confirmEnd()">
+        <div class="bi">🏁</div>
+        FINALIZAR
+      </button>
+      <button class="btn btn-s btn-fw" onclick="openVistoria()">🔍 Vistoria do Veículo</button>
+    </div>
+  </div>
+</div>
+
+<!-- ADMIN -->
+<div class="screen" id="sc-admin">
+  <div class="sidebar">
+    <div class="sb-logo"><div class="sli">🚛</div><span>Fleet<em>Control</em></span></div>
+    <nav class="sb-nav">
+      <div class="ns">Principal</div>
+      <div class="ni active" onclick="pg('dashboard')"><span class="nii">📊</span><span>Dashboard</span></div>
+      <div class="ni" onclick="pg('live')"><span class="nii">📍</span><span>Ao Vivo</span></div>
+      <div class="ni" onclick="pg('trips')"><span class="nii">🔄</span><span>Viagens</span></div>
+      <div class="ni" onclick="pg('vistorias')"><span class="nii">🔍</span><span>Vistorias</span></div>
+      <div class="ns">Relatórios</div>
+      <div class="ni" onclick="pg('reports')"><span class="nii">📈</span><span>Relatório</span></div>
+      <div class="ns">Gestão</div>
+      <div class="ni" onclick="pg('vehicles')"><span class="nii">🚗</span><span>Veículos</span></div>
+      <div class="ni" onclick="pg('drivers')"><span class="nii">👤</span><span>Motoristas</span></div>
+      <div class="ni" onclick="pg('users')"><span class="nii">👥</span><span>Usuários</span><span class="nb" id="pend-badge" style="display:none">0</span></div>
+    </nav>
+    <div class="sb-user">
+      <div class="ua" id="a-av">AD</div>
+      <div class="ui"><div class="un" id="a-nm">Admin</div><div class="ur">Administrador</div></div>
+      <button class="lb" onclick="doLogout()">🚪</button>
+    </div>
+  </div>
+
+  <div class="a-main">
+    <div class="page active" id="page-dashboard">
+      <div class="ph"><div><h2>Dashboard</h2><p>Visão geral em tempo real</p></div></div>
+      <div class="sg" id="a-stats"></div>
+      <div class="card"><div class="ch"><h3>Viagens Ativas</h3><span class="live-dot"></span></div><div class="cb" id="a-active"></div></div>
+    </div>
+
+    <div class="page" id="page-live">
+      <div class="ph"><div><h2>📍 Rastreamento Ao Vivo</h2><p>Posição atual de todos os veículos em rota</p></div></div>
+      <div id="admin-map"></div>
+      <div style="margin-top:12px" id="live-list"></div>
+    </div>
+
+    <div class="page" id="page-trips">
+      <div class="ph">
+        <div><h2>Viagens</h2><p>Histórico completo</p></div>
+        <button class="btn btn-s btn-sm" onclick="window.print()">📄 PDF</button>
+      </div>
+      <div class="sr">
+        <input type="text" id="ts" placeholder="🔍 Motorista, placa..." oninput="renderTrips()">
+        <select id="tf" onchange="renderTrips()"><option value="">Todos</option><option value="running">Em viagem</option><option value="done">Concluída</option></select>
+      </div>
+      <div class="card"><div class="cb" id="trips-tb"></div></div>
+    </div>
+
+    <div class="page" id="page-vistorias">
+      <div class="ph"><div><h2>Vistorias</h2><p>Histórico de vistorias</p></div></div>
+      <div class="card"><div class="cb" id="vist-tb"></div></div>
+    </div>
+
+    <div class="page" id="page-reports">
+      <div class="ph">
+        <div><h2>Relatório de Motoristas</h2><p>Tempo, velocidade e comportamento</p></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+          <select id="rep-per" onchange="renderReports()" style="background:var(--bg2);border:1px solid var(--border);border-radius:var(--r);color:var(--text);padding:7px 10px;font-size:13px;outline:none;">
+            <option value="7">Últimos 7 dias</option>
+            <option value="30" selected>Últimos 30 dias</option>
+            <option value="90">Últimos 90 dias</option>
+          </select>
+          <button class="btn btn-p btn-sm" onclick="window.print()">📄 Exportar PDF</button>
+        </div>
+      </div>
+      <div id="rep-content"></div>
+    </div>
+
+    <div class="page" id="page-vehicles">
+      <div class="ph"><div><h2>Veículos</h2><p>Gerencie a frota</p></div><button class="btn btn-p btn-sm" onclick="openVehModal()">+ Novo Veículo</button></div>
+      <div class="card"><div class="cb" id="veh-tb"></div></div>
+    </div>
+
+    <div class="page" id="page-drivers">
+      <div class="ph"><div><h2>Motoristas</h2><p>Cadastro de motoristas</p></div><button class="btn btn-p btn-sm" onclick="openDrvModal()">+ Novo</button></div>
+      <div class="card"><div class="cb" id="drv-tb"></div></div>
+    </div>
+
+    <div class="page" id="page-users">
+      <div class="ph"><div><h2>Usuários</h2><p>Aprovação e controle de acesso</p></div></div>
+      <div id="pend-sec"></div>
+      <div class="card"><div class="ch"><h3>Todos os Usuários</h3></div><div class="cb" id="users-tb"></div></div>
+    </div>
+  </div>
+</div>
+
+<!-- MODALS -->
+<div class="mo" id="mo-veh">
+  <div class="modal">
+    <h3 id="mv-t">Novo Veículo</h3>
+    <div class="fr"><div class="fg"><label>Marca</label><input type="text" id="mv-brand" placeholder="Ford"></div><div class="fg"><label>Modelo</label><input type="text" id="mv-model" placeholder="Transit"></div></div>
+    <div class="fr"><div class="fg"><label>Placa</label><input type="text" id="mv-plate" placeholder="ABC1D23" style="text-transform:uppercase"></div><div class="fg"><label>Ano</label><input type="number" id="mv-year" placeholder="2023"></div></div>
+    <div class="fr"><div class="fg"><label>Tipo</label><select id="mv-type"><option>Carro</option><option>Van</option><option>Caminhão</option><option>Moto</option><option>Ônibus</option><option>Utilitário</option></select></div><div class="fg"><label>KM Atual</label><input type="number" id="mv-km" placeholder="0"></div></div>
+    <div class="mf"><button class="btn btn-s" onclick="closeM('mo-veh')">Cancelar</button><button class="btn btn-p" onclick="saveVeh()">Salvar</button></div>
+  </div>
+</div>
+
+<div class="mo" id="mo-drv">
+  <div class="modal">
+    <h3 id="md-t">Novo Motorista</h3>
+    <div class="fr"><div class="fg"><label>Nome</label><input type="text" id="md-name"></div><div class="fg"><label>Sobrenome</label><input type="text" id="md-last"></div></div>
+    <div class="fg"><label>CNH</label><input type="text" id="md-cnh" placeholder="Número da CNH"></div>
+    <div class="fr"><div class="fg"><label>Categoria</label><select id="md-cat"><option>A</option><option>B</option><option>AB</option><option>C</option><option>D</option><option>E</option></select></div><div class="fg"><label>Telefone</label><input type="text" id="md-ph" placeholder="(44) 99999-9999"></div></div>
+    <div class="fg"><label>E-mail</label><input type="email" id="md-em"></div>
+    <div class="mf"><button class="btn btn-s" onclick="closeM('mo-drv')">Cancelar</button><button class="btn btn-p" onclick="saveDrv()">Salvar</button></div>
+  </div>
+</div>
+
+<div class="mo" id="mo-vist">
+  <div class="modal" style="max-width:540px">
+    <h3>🔍 Vistoria do Veículo</h3>
+    <div class="vstep active" id="vs1">
+      <div class="vpg"><div class="vpd cur"></div><div class="vpd"></div><div class="vpd"></div></div>
+      <p style="font-size:13px;color:var(--text2);margin-bottom:14px">Etapa 1 — Identificar o veículo</p>
+      <label class="pz" id="pzone">
+        <input type="file" accept="image/*" capture="environment" id="plate-inp" onchange="handlePlate(event)">
+        <div style="font-size:34px;margin-bottom:6px">📸</div>
+        <p style="font-weight:600;margin-bottom:3px">Fotografar a placa do veículo</p>
+        <small style="color:var(--text3)">O sistema tentará ler automaticamente</small>
+      </label>
+      <div id="plate-res" style="display:none">
+        <div class="plate-box"><p style="font-size:11px;color:var(--text2);margin-bottom:5px">Placa reconhecida — confirme:</p><div class="pb-pl" id="plate-det">—</div></div>
+        <div class="fg"><label>Confirme ou corrija a placa</label><input type="text" id="plate-ok" style="text-transform:uppercase;font-size:18px;font-weight:600;text-align:center;letter-spacing:.1em" placeholder="ABC1D23" oninput="matchPlate(this.value)"></div>
+        <div id="veh-match" style="margin-bottom:10px"></div>
+      </div>
+      <div class="fg"><label>Tipo de Vistoria</label><select id="v-tipo"><option value="saida">🚀 Vistoria de SAÍDA</option><option value="chegada">🏁 Vistoria de CHEGADA</option></select></div>
+      <div class="fg"><label>KM atual</label><input type="number" id="v-km" placeholder="Ex: 45230"></div>
+      <div class="mf"><button class="btn btn-s" onclick="closeM('mo-vist')">Cancelar</button><button class="btn btn-p" onclick="vsGo(2)">Próximo →</button></div>
+    </div>
+
+    <div class="vstep" id="vs2">
+      <div class="vpg"><div class="vpd done"></div><div class="vpd cur"></div><div class="vpd"></div></div>
+      <p style="font-size:13px;color:var(--text2);margin-bottom:5px">Etapa 2 — Estado de cada parte</p>
+      <p style="font-size:12px;color:var(--text3);margin-bottom:12px">Toque em ✅ OK, ⚠️ Avaria ou ❌ Falta</p>
+      <div class="cg" id="check-g"></div>
+      <div class="mf"><button class="btn btn-s" onclick="vsGo(1)">← Voltar</button><button class="btn btn-p" onclick="vsGo(3)">Próximo →</button></div>
+    </div>
+
+    <div class="vstep" id="vs3">
+      <div class="vpg"><div class="vpd done"></div><div class="vpd done"></div><div class="vpd cur"></div></div>
+      <p style="font-size:13px;color:var(--text2);margin-bottom:5px">Etapa 3 — Fotos e observações</p>
+      <div id="photo-secs"></div>
+      <div class="fg"><label>Observações gerais</label><textarea id="v-obs" placeholder="Descreva problemas adicionais..."></textarea></div>
+      <div class="mf"><button class="btn btn-s" onclick="vsGo(2)">← Voltar</button><button class="btn btn-p" onclick="saveVist()">✅ Salvar Vistoria</button></div>
+    </div>
+  </div>
+</div>
+
+<div class="mo" id="mo-trip">
+  <div class="modal" style="max-width:580px">
+    <h3>Detalhes da Viagem</h3>
+    <div id="trip-det"></div>
+    <div id="trip-map-c"></div>
+    <div class="mf"><button class="btn btn-s" onclick="closeM('mo-trip')">Fechar</button><button class="btn btn-p" onclick="window.print()">📄 PDF</button></div>
+  </div>
+</div>
+
+<div class="conf-ov" id="conf-end">
+  <div class="conf-box">
+    <div class="ci">🏁</div>
+    <h3>Finalizar Viagem?</h3>
+    <p>Tem certeza que deseja encerrar? O trajeto e todos os dados serão salvos.</p>
+    <div class="conf-btns">
+      <button class="btn btn-s" onclick="closeConf()">Não, continuar</button>
+      <button class="btn btn-d" onclick="doEnd()">Sim, finalizar</button>
+    </div>
+  </div>
+</div>
+
+<div id="toasts"></div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script type="module">
+import{initializeApp}from"https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import{getAuth,createUserWithEmailAndPassword,signInWithEmailAndPassword,signOut,onAuthStateChanged}from"https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+import{getFirestore,doc,setDoc,getDoc,addDoc,updateDoc,deleteDoc,collection,query,where,orderBy,onSnapshot,getDocs,serverTimestamp,Timestamp}from"https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+import{getStorage,ref,uploadString,getDownloadURL}from"https://www.gstatic.com/firebasejs/10.12.0/firebase-storage.js";
+
+const fbConf={apiKey:"AIzaSyAWjcvHGLT8cUuWsLLjQbGqleUt0Q3RHK0",authDomain:"controle-frota-9df81.firebaseapp.com",projectId:"controle-frota-9df81",storageBucket:"controle-frota-9df81.firebasestorage.app",messagingSenderId:"314947508199",appId:"1:314947508199:web:8bd49208108a4c97c60f42"};
+const fbApp=initializeApp(fbConf);
+const auth=getAuth(fbApp);
+const db=getFirestore(fbApp);
+const storage=getStorage(fbApp);
+
+// State
+let CU=null,UP=null;
+let gpsWatch=null,gpsPos=null;
+let aTrip=null,tTimer=null;
+let dMap=null,dMarker=null,dLine=null;
+let aMap=null,aMarkers={};
+let tdMap=null;
+let vParts={},vPhotos={};
+let editVeh=null,editDrv=null;
+let lastGpsSave=0;
+const SLIM=110,GPS_INT=30000,PAUSE_T=30*60000;
+
+const PARTS=[
+  {k:'frente',i:'🚘',l:'Frente / Para-choque'},
+  {k:'traseira',i:'🔙',l:'Traseira'},
+  {k:'lat_dir',i:'🚗',l:'Lateral Direita'},
+  {k:'lat_esq',i:'🚙',l:'Lateral Esquerda'},
+  {k:'teto',i:'🏠',l:'Teto / Capô'},
+  {k:'vidros',i:'🪟',l:'Vidros / Retrovisores'},
+  {k:'farois',i:'💡',l:'Faróis / Lanternas'},
+  {k:'pneus',i:'⚙️',l:'Pneus / Rodas'},
+  {k:'interior',i:'🪑',l:'Interior / Painel'},
+  {k:'doc',i:'📄',l:'Docs / Triângulo / Extintor'},
+];
+
+// Helpers
+function toast(m,t='info'){const e=document.createElement('div');e.className=`toast ${t}`;e.innerHTML=`<span>${{success:'✅',error:'❌',info:'ℹ️',warning:'⚠️'}[t]}</span><span>${m}</span>`;document.getElementById('toasts').appendChild(e);setTimeout(()=>e.remove(),4000);}
+function uid(){return Math.random().toString(36).substr(2,9);}
+function fDt(ts){if(!ts)return'—';const d=ts.toDate?ts.toDate():new Date(ts);return d.toLocaleDateString('pt-BR')+' '+d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});}
+function fDur(ms){if(!ms||ms<0)return'—';const h=Math.floor(ms/3600000),m=Math.floor((ms%3600000)/60000);return`${h}h ${m}min`;}
+function el(ts){if(!ts)return 0;const d=ts.toDate?ts.toDate():new Date(ts);return Date.now()-d.getTime();}
+function showSc(id){document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));document.getElementById(id).classList.add('active');}
+window.closeM=id=>document.getElementById(id).classList.remove('open');
+window.closeConf=()=>document.getElementById('conf-end').classList.remove('open');
+function openM(id){document.getElementById(id).classList.add('open');}
+
+// GPS
+window.requestGPS=function(){
+  navigator.geolocation.getCurrentPosition(p=>{
+    gpsPos=p;
+    document.getElementById('gps-box').style.display='none';
+    document.getElementById('sp-msg').style.display='block';
+    document.getElementById('sp-msg').textContent='GPS ativo! Carregando...';
+    startGpsWatch();
+    checkAuth();
+  },()=>toast('GPS negado. Ative a localização.','error'),{enableHighAccuracy:true,timeout:15000});
+};
+
+function startGpsWatch(){
+  if(gpsWatch!==null)return;
+  gpsWatch=navigator.geolocation.watchPosition(p=>{
+    gpsPos=p;
+    const spd=Math.round((p.coords.speed||0)*3.6);
+    const el2=document.getElementById('spd-num'),pill=document.getElementById('spd-pill');
+    if(el2){el2.textContent=spd;pill.className='spd-pill'+(spd>SLIM?' danger':spd>80?' warn':'');}
+    if(aTrip)handleGps(p);
+  },null,{enableHighAccuracy:true,maximumAge:5000});
+}
+
+// Auth
+function checkAuth(){
+  onAuthStateChanged(auth,async u=>{
+    document.getElementById('sp-msg').style.display='none';
+    if(!u){showSc('sc-auth');return;}
+    CU=u;
+    const s=await getDoc(doc(db,'users',u.uid));
+    if(!s.exists()){showSc('sc-auth');return;}
+    UP=s.data();
+    if(UP.status==='pending'){
+      toast('Aguardando aprovação do administrador.','warning');
+      document.getElementById('auth-login').innerHTML=`<div class="pending-info" style="padding:20px;font-size:14px">⏳ Sua conta está aguardando aprovação.<br><br><button class="btn btn-s btn-sm" onclick="doLogout()">Sair</button></div>`;
+      showSc('sc-auth');return;
+    }
+    if(UP.status==='inactive'){toast('Usuário desativado.','error');await signOut(auth);return;}
+    enter();
+  });
+}
+
+window.doLogin=async function(){
+  const e=document.getElementById('le').value.trim(),p=document.getElementById('lp').value;
+  const err=document.getElementById('lerr');err.style.display='none';
+  try{await signInWithEmailAndPassword(auth,e,p);}
+  catch{err.textContent='E-mail ou senha inválidos.';err.style.display='block';}
+};
+
+window.doRegister=async function(){
+  const n=document.getElementById('rn').value.trim(),l=document.getElementById('rl').value.trim(),e=document.getElementById('re').value.trim(),p=document.getElementById('rp').value,r=document.getElementById('rr').value;
+  const err=document.getElementById('rerr');err.style.display='none';
+  if(!n||!e||!p){err.textContent='Preencha todos os campos.';err.style.display='block';return;}
+  if(p.length<6){err.textContent='Senha mínima de 6 caracteres.';err.style.display='block';return;}
+  try{
+    const c=await createUserWithEmailAndPassword(auth,e,p);
+    const usSnap=await getDocs(collection(db,'users'));
+    const first=usSnap.empty;
+    await setDoc(doc(db,'users',c.user.uid),{name:n,lastName:l,email:e,role:first?'admin':r,status:first?'active':'pending',createdAt:serverTimestamp()});
+    if(first)toast('Primeiro usuário: conta de administrador criada!','success');
+    else{toast('Conta criada! Aguarde aprovação.','info');await signOut(auth);showSc('sc-auth');}
+  }catch(ex){err.textContent=ex.code==='auth/email-already-in-use'?'E-mail já cadastrado.':'Erro ao criar conta.';err.style.display='block';}
+};
+
+window.doLogout=async function(){
+  if(aTrip)await stopTrip(false);
+  if(tTimer)clearInterval(tTimer);
+  await signOut(auth);
+  CU=null;UP=null;aTrip=null;
+  showSc('sc-auth');
+};
+
+window.authTab=function(t){
+  document.querySelectorAll('.a-tab').forEach((e,i)=>e.classList.toggle('active',(t==='login'&&i===0)||(t==='register'&&i===1)));
+  document.getElementById('auth-login').style.display=t==='login'?'':'none';
+  document.getElementById('auth-reg').style.display=t==='register'?'':'none';
+};
+
+function enter(){
+  if(UP.role==='admin'||UP.role==='operador')enterAdmin();
+  else enterDriver();
+}
+
+// Driver
+function enterDriver(){
+  showSc('sc-driver');
+  document.getElementById('d-welcome').textContent=UP.name;
+  initDMap();
+  checkActiveTrip();
+}
+
+function initDMap(){
+  if(dMap)return;
+  const c=document.createElement('div');c.id='d-map-el';c.style.cssText='width:100%;height:100%';
+  document.getElementById('d-map').appendChild(c);
+  dMap=L.map('d-map-el',{zoomControl:false,attributionControl:false});
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(dMap);
+  dLine=L.polyline([],{color:'#3fb950',weight:4}).addTo(dMap);
+}
+
+async function checkActiveTrip(){
+  const q=query(collection(db,'trips'),where('driverId','==',CU.uid),where('status','==','running'));
+  const s=await getDocs(q);
+  if(!s.empty){aTrip={id:s.docs[0].id,...s.docs[0].data()};showRunning();startTimer();}
+}
+
+window.driverStart=async function(){
+  if(!gpsPos){toast('Aguardando GPS...','warning');return;}
+  const vs=await getDocs(query(collection(db,'vehicles'),where('status','==','available')));
+  if(vs.empty){toast('Nenhum veículo disponível.','error');return;}
+  // Pick first available (admin should assign, but for simplicity pick first)
+  const vDoc=vs.docs[0];
+  const vd=vDoc.data();
+  const td={driverId:CU.uid,driverName:UP.name+' '+(UP.lastName||''),vehicleId:vDoc.id,vehicleName:vd.brand+' '+vd.model,vehiclePlate:vd.plate,status:'running',startedAt:serverTimestamp(),gpsPoints:[],maxSpeed:0,speedAlerts:0};
+  const r=await addDoc(collection(db,'trips'),td);
+  aTrip={id:r.id,...td,startedAt:Timestamp.now()};
+  await updateDoc(doc(db,'vehicles',vDoc.id),{status:'in-use'});
+  showRunning();startTimer();
+  toast('Viagem iniciada! Bom trabalho 👍','success');
+};
+
+function showRunning(){
+  document.getElementById('d-idle').style.display='none';
+  document.getElementById('d-run').style.display='flex';
+  document.getElementById('d-vname').textContent=aTrip.vehicleName||'—';
+  document.getElementById('d-vplate').textContent=aTrip.vehiclePlate||'—';
+  const st=aTrip.startedAt?.toDate?aTrip.startedAt.toDate():new Date();
+  document.getElementById('d-stime').textContent=st.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
+  if(gpsPos&&dMap){const ll=[gpsPos.coords.latitude,gpsPos.coords.longitude];dMap.setView(ll,14);if(!dMarker)dMarker=L.marker(ll).addTo(dMap);else dMarker.setLatLng(ll);}
+}
+
+function startTimer(){
+  if(tTimer)clearInterval(tTimer);
+  tTimer=setInterval(()=>{
+    if(!aTrip?.startedAt)return;
+    const ms=el(aTrip.startedAt);
+    const h=Math.floor(ms/3600000),m=Math.floor((ms%3600000)/60000),s=Math.floor((ms%60000)/1000);
+    document.getElementById('d-dur').textContent=`${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+  },1000);
+}
+
+async function handleGps(pos){
+  if(!aTrip)return;
+  const now=Date.now();
+  const spd=Math.round((pos.coords.speed||0)*3.6);
+  const ll=[pos.coords.latitude,pos.coords.longitude];
+  if(dMarker)dMarker.setLatLng(ll);else dMarker=L.marker(ll).addTo(dMap);
+  dMap.panTo(ll);
+  dLine.addLatLng(ll);
+  // Pause detection
+  const hr=new Date().getHours();
+  if(spd<5&&!aTrip._ps)aTrip._ps=now;
+  else if(spd>=5){aTrip._ps=null;document.getElementById('d-pause-row').style.display='none';}
+  if(aTrip._ps&&now-aTrip._ps>PAUSE_T)document.getElementById('d-pause-row').style.display='flex';
+  if(spd>SLIM){toast(`⚠️ Velocidade: ${spd} km/h!`,'error');aTrip.speedAlerts=(aTrip.speedAlerts||0)+1;}
+  if(spd>(aTrip.maxSpeed||0))aTrip.maxSpeed=spd;
+  if(now-lastGpsSave>GPS_INT){
+    lastGpsSave=now;
+    try{
+      const pt={lat:pos.coords.latitude,lng:pos.coords.longitude,spd,ts:now,night:hr>=22||hr<6};
+      const pts=[...(aTrip.gpsPoints||[]),pt];
+      await updateDoc(doc(db,'trips',aTrip.id),{gpsPoints:pts,maxSpeed:aTrip.maxSpeed,speedAlerts:aTrip.speedAlerts,lastLat:pos.coords.latitude,lastLng:pos.coords.longitude,lastSpd:spd,updatedAt:serverTimestamp()});
+      aTrip.gpsPoints=pts;
+    }catch{}
+  }
+}
+
+window.confirmEnd=function(){document.getElementById('conf-end').classList.add('open');};
+window.doEnd=async function(){closeConf();await stopTrip(true);toast('Viagem finalizada!','success');};
+
+async function stopTrip(save){
+  if(!aTrip)return;
+  if(tTimer){clearInterval(tTimer);tTimer=null;}
+  if(save){
+    const dur=el(aTrip.startedAt);
+    await updateDoc(doc(db,'trips',aTrip.id),{status:'done',endedAt:Timestamp.now(),durationMs:dur,maxSpeed:aTrip.maxSpeed||0,speedAlerts:aTrip.speedAlerts||0});
+    if(aTrip.vehicleId)await updateDoc(doc(db,'vehicles',aTrip.vehicleId),{status:'available'});
+  }
+  aTrip=null;
+  document.getElementById('d-idle').style.display='flex';
+  document.getElementById('d-run').style.display='none';
+  document.getElementById('d-dur').textContent='00:00:00';
+  if(dLine)dLine.setLatLngs([]);
+}
+
+// Vistoria
+window.openVistoria=function(){
+  vParts={};vPhotos={};
+  renderCheck();
+  document.querySelectorAll('.vstep').forEach(e=>e.classList.remove('active'));
+  document.getElementById('vs1').classList.add('active');
+  document.getElementById('plate-res').style.display='none';
+  openM('mo-vist');
+};
+
+window.vsGo=function(n){
+  document.querySelectorAll('.vstep').forEach(e=>e.classList.remove('active'));
+  document.getElementById('vs'+n).classList.add('active');
+  if(n===3)renderPhotoSecs();
+};
+
+window.handlePlate=function(ev){
+  const f=ev.target.files[0];if(!f)return;
+  const r=new FileReader();
+  r.onload=e=>{
+    document.getElementById('plate-det').textContent='...lendo...';
+    document.getElementById('plate-res').style.display='block';
+    // Attempt to read via img
+    const img=new Image();img.src=e.target.result;
+    img.onload=()=>{
+      // Without Tesseract, just prompt user to type
+      document.getElementById('plate-det').textContent='Digite a placa abaixo';
+      document.getElementById('plate-ok').focus();
+    };
+  };r.readAsDataURL(f);
+};
+
+window.matchPlate=async function(plate){
+  if(!plate||plate.length<6)return;
+  const s=await getDocs(query(collection(db,'vehicles'),where('plate','==',plate.toUpperCase())));
+  const el2=document.getElementById('veh-match');
+  if(!s.empty){const v=s.docs[0].data();el2.innerHTML=`<div style="background:rgba(63,185,80,.1);border:1px solid var(--accent);border-radius:var(--r);padding:9px;font-size:13px">✅ <strong>${v.brand} ${v.model}</strong> encontrado na frota</div>`;}
+  else el2.innerHTML=`<div style="background:rgba(248,81,73,.1);border:1px solid var(--red);border-radius:var(--r);padding:9px;font-size:13px">⚠️ Placa não encontrada na frota</div>`;
+};
+
+function renderCheck(){
+  document.getElementById('check-g').innerHTML=PARTS.map(p=>{
+    const st=vParts[p.k]||'';
+    return`<div class="ci-c ${st}"><div class="cii">${p.i}</div><div class="cil">${p.l}</div><div class="cibs"><button class="cib ${st==='ok'?'sok':''}" onclick="sP('${p.k}','ok')">✅ OK</button><button class="cib ${st==='avaria'?'sav':''}" onclick="sP('${p.k}','avaria')">⚠️ Avaria</button><button class="cib ${st==='faltando'?'sfa':''}" onclick="sP('${p.k}','faltando')">❌ Falta</button></div></div>`;
+  }).join('');
+}
+window.sP=function(k,s){vParts[k]=s;renderCheck();};
+
+function renderPhotoSecs(){
+  const secs=[{k:'geral',l:'📷 Fotos Gerais'}];
+  PARTS.forEach(p=>{if(vParts[p.k]==='avaria'||vParts[p.k]==='faltando')secs.push({k:p.k,l:`${p.i} ${p.l}`});});
+  document.getElementById('photo-secs').innerHTML=secs.map(s=>{
+    const phs=vPhotos[s.k]||[];
+    return`<div style="margin-bottom:14px"><p style="font-size:13px;font-weight:500;margin-bottom:6px">${s.l}</p><div class="pgrid">${phs.map((ph,i)=>`<div class="pthumb"><img src="${ph}"><button class="pdel" onclick="rmP('${s.k}',${i})">✕</button></div>`).join('')}</div><label class="pz"><input type="file" accept="image/*" capture="environment" onchange="addP(event,'${s.k}')"><span style="font-size:26px;display:block;margin-bottom:5px">📸</span><span style="font-size:13px">Tirar foto</span></label></div>`;
+  }).join('');
+}
+
+window.addP=function(ev,k){
+  const f=ev.target.files[0];if(!f)return;
+  const r=new FileReader();
+  r.onload=e=>{
+    const img=new Image();img.onload=()=>{
+      const c=document.createElement('canvas');const M=800;let w=img.width,h=img.height;
+      if(w>M){h=h*M/w;w=M;}else if(h>M){w=w*M/h;h=M;}
+      c.width=w;c.height=h;c.getContext('2d').drawImage(img,0,0,w,h);
+      if(!vPhotos[k])vPhotos[k]=[];
+      vPhotos[k].push(c.toDataURL('image/jpeg',.7));renderPhotoSecs();
+    };img.src=e.target.result;
+  };r.readAsDataURL(f);
+};
+window.rmP=(k,i)=>{vPhotos[k].splice(i,1);renderPhotoSecs();};
+
+window.saveVist=async function(){
+  const plate=document.getElementById('plate-ok').value.trim().toUpperCase()||'—';
+  const tipo=document.getElementById('v-tipo').value;
+  const km=document.getElementById('v-km').value;
+  const obs=document.getElementById('v-obs').value;
+  const uploaded={};
+  for(const[k,arr]of Object.entries(vPhotos)){
+    uploaded[k]=[];
+    for(const du of arr){
+      try{const r=ref(storage,`vist/${uid()}.jpg`);await uploadString(r,du,'data_url');uploaded[k].push(await getDownloadURL(r));}
+      catch{uploaded[k].push(du);}
+    }
+  }
+  await addDoc(collection(db,'vistorias'),{plate,tipo,km,obs,parts:vParts,photos:uploaded,userId:CU.uid,userName:UP.name+' '+(UP.lastName||''),createdAt:serverTimestamp()});
+  closeM('mo-vist');toast('Vistoria salva!','success');
+};
+
+// Admin
+function enterAdmin(){
+  showSc('sc-admin');
+  const ini=(UP.name[0]+(UP.lastName||'?')[0]).toUpperCase();
+  document.getElementById('a-av').textContent=ini;
+  document.getElementById('a-nm').textContent=UP.name+' '+(UP.lastName||'');
+  pg('dashboard');
+  listenPending();
+  initAMap();
+}
+
+function listenPending(){
+  const q=query(collection(db,'users'),where('status','==','pending'));
+  onSnapshot(q,s=>{const n=s.size;const b=document.getElementById('pend-badge');b.style.display=n?'':'none';b.textContent=n;});
+}
+
+window.pg=function(p){
+  document.querySelectorAll('.page').forEach(e=>e.classList.remove('active'));
+  document.querySelectorAll('.ni').forEach(e=>e.classList.remove('active'));
+  document.getElementById('page-'+p).classList.add('active');
+  document.querySelectorAll('.ni').forEach(e=>{if(e.getAttribute('onclick')?.includes("'"+p+"'"))e.classList.add('active');});
+  ({dashboard:rDash,live:rLive,trips:renderTrips,vistorias:rVist,reports:renderReports,vehicles:rVehs,drivers:rDrvs,users:rUsers})[p]?.();
+};
+
+async function rDash(){
+  const[ts,vs,ds]=await Promise.all([getDocs(query(collection(db,'trips'),where('status','==','running'))),getDocs(collection(db,'vehicles')),getDocs(collection(db,'drivers'))]);
+  document.getElementById('a-stats').innerHTML=`<div class="sc blue"><div class="sl">Total Veículos</div><div class="sv">${vs.size}</div><div class="ss">${vs.docs.filter(d=>d.data().status==='available').length} disponíveis</div></div><div class="sc orange"><div class="sl">Em Viagem</div><div class="sv">${ts.size}</div><div class="ss">agora</div></div><div class="sc green"><div class="sl">Motoristas</div><div class="sv">${ds.size}</div></div><div class="sc purple"><div class="sl">Vistorias</div><div class="sv">${(await getDocs(collection(db,'vistorias'))).size}</div></div>`;
+  document.getElementById('a-active').innerHTML=ts.docs.length?`<table><thead><tr><th>Motorista</th><th>Veículo</th><th>Início</th><th>Vel.</th></tr></thead><tbody>${ts.docs.map(t=>{const d=t.data();return`<tr><td style="font-weight:500">${d.driverName}</td><td>${d.vehicleName} (${d.vehiclePlate})</td><td>${fDt(d.startedAt)}</td><td style="font-weight:600;color:${(d.lastSpd||0)>SLIM?'var(--red)':'var(--accent)'}">${d.lastSpd||0} km/h</td></tr>`;}).join('')}</tbody></table>`:`<div class="empty"><div class="ei">🚗</div><p>Nenhuma viagem ativa</p></div>`;
+}
+
+function initAMap(){
+  setTimeout(()=>{
+    const el2=document.getElementById('admin-map');if(!el2||aMap)return;
+    aMap=L.map('admin-map',{attributionControl:false}).setView([-15.788,-47.879],5);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(aMap);
+  },300);
+}
+
+async function rLive(){
+  initAMap();
+  const s=await getDocs(query(collection(db,'trips'),where('status','==','running')));
+  setTimeout(()=>{
+    if(!aMap)return;
+    Object.values(aMarkers).forEach(m=>aMap.removeLayer(m));aMarkers={};
+    const lls=[];
+    s.docs.forEach(t=>{const d=t.data();if(d.lastLat&&d.lastLng){const ll=[d.lastLat,d.lastLng];lls.push(ll);aMarkers[t.id]=L.marker(ll).bindPopup(`<b>${d.driverName}</b><br>${d.vehiclePlate}<br>${d.lastSpd||0} km/h`).addTo(aMap);}});
+    if(lls.length)aMap.fitBounds(lls,{padding:[40,40]});
+    aMap.invalidateSize();
+  },400);
+  document.getElementById('live-list').innerHTML=s.docs.length?`<div class="card"><div class="ch"><h3>Veículos em rota</h3></div><div class="cb"><table><thead><tr><th>Motorista</th><th>Veículo</th><th>Vel. Atual</th><th>Máx.</th></tr></thead><tbody>${s.docs.map(t=>{const d=t.data();return`<tr><td>${d.driverName}</td><td>${d.vehicleName} — ${d.vehiclePlate}</td><td style="font-weight:600;color:${(d.lastSpd||0)>SLIM?'var(--red)':'var(--accent)'}">${d.lastSpd||0} km/h</td><td>${d.maxSpeed||0} km/h</td></tr>`;}).join('')}</tbody></table></div></div>`:` <div class="empty"><div class="ei">🗺️</div><p>Nenhum veículo em rota</p></div>`;
+}
+
+window.renderTrips=async function(){
+  const q=query(collection(db,'trips'),orderBy('startedAt','desc'));
+  const s=await getDocs(q);
+  const qs=(document.getElementById('ts')?.value||'').toLowerCase(),qf=document.getElementById('tf')?.value||'';
+  let list=s.docs.map(d=>({id:d.id,...d.data()}));
+  if(qs)list=list.filter(t=>t.driverName?.toLowerCase().includes(qs)||t.vehiclePlate?.toLowerCase().includes(qs));
+  if(qf)list=list.filter(t=>t.status===qf);
+  document.getElementById('trips-tb').innerHTML=list.length?`<table><thead><tr><th>Motorista</th><th>Veículo</th><th>Início</th><th>Fim</th><th>Duração</th><th>Vel.Máx</th><th>Alertas</th><th>Status</th><th></th></tr></thead><tbody>${list.map(t=>`<tr><td style="font-weight:500">${t.driverName||'—'}</td><td>${t.vehiclePlate||'—'}</td><td>${fDt(t.startedAt)}</td><td>${fDt(t.endedAt)}</td><td>${fDur(t.durationMs)}</td><td style="font-weight:600;color:${(t.maxSpeed||0)>SLIM?'var(--red)':'var(--accent)'}">${t.maxSpeed||0} km/h</td><td>${t.speedAlerts?`<span class="badge bg-r">⚠️ ${t.speedAlerts}</span>`:'<span class="badge bg-g">0</span>'}</td><td>${t.status==='running'?'<span class="badge bg-b"><span class="dot"></span>Ativa</span>':'<span class="badge bg-g">Concluída</span>'}</td><td><button class="btn btn-s btn-sm" onclick="showTrip('${t.id}')">Ver</button></td></tr>`).join('')}</tbody></table>`:`<div class="empty"><div class="ei">🔄</div><p>Nenhuma viagem</p></div>`;
+};
+
+window.showTrip=async function(id){
+  const s=await getDoc(doc(db,'trips',id));if(!s.exists())return;
+  const t={id,...s.data()};
+  document.getElementById('trip-det').innerHTML=`<div style="display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-bottom:10px">${[['Motorista',t.driverName],['Veículo',`${t.vehicleName} (${t.vehiclePlate})`],['Início',fDt(t.startedAt)],['Fim',fDt(t.endedAt)],['Duração',fDur(t.durationMs)],['Vel. Máxima',`${t.maxSpeed||0} km/h`]].map(([l,v])=>`<div style="background:var(--bg3);border-radius:var(--r);padding:10px"><p style="font-size:11px;color:var(--text2)">${l}</p><p style="font-weight:600">${v||'—'}</p></div>`).join('')}</div>${t.speedAlerts?`<div style="background:rgba(248,81,73,.1);border:1px solid var(--red);border-radius:var(--r);padding:9px;font-size:13px;margin-bottom:10px">⚠️ ${t.speedAlerts} alerta(s) de velocidade acima de ${SLIM}km/h</div>`:''}`;
+  openM('mo-trip');
+  setTimeout(()=>{
+    const c=document.getElementById('trip-map-c');c.innerHTML='';
+    if(!tdMap){tdMap=L.map(c,{attributionControl:false}).setView([-15.788,-47.879],5);L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(tdMap);}
+    else{tdMap.getContainer().parentNode?.replaceChild(c,tdMap.getContainer());tdMap=L.map(c,{attributionControl:false}).setView([-15.788,-47.879],5);L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(tdMap);}
+    const pts=(t.gpsPoints||[]).map(p=>[p.lat,p.lng]);
+    if(pts.length){L.polyline(pts,{color:'#3fb950',weight:4}).addTo(tdMap);L.marker(pts[0]).bindPopup('Início').addTo(tdMap);if(pts.length>1)L.marker(pts[pts.length-1]).bindPopup('Fim').addTo(tdMap);tdMap.fitBounds(pts,{padding:[30,30]});}
+    else tdMap.setView([-15.788,-47.879],5);
+    setTimeout(()=>tdMap?.invalidateSize(),200);
+  },300);
+};
+
+async function rVist(){
+  const s=await getDocs(query(collection(db,'vistorias'),orderBy('createdAt','desc')));
+  const list=s.docs.map(d=>({id:d.id,...d.data()}));
+  document.getElementById('vist-tb').innerHTML=list.length?`<table><thead><tr><th>Data</th><th>Usuário</th><th>Placa</th><th>Tipo</th><th>KM</th><th>Problemas</th><th>Fotos</th></tr></thead><tbody>${list.map(v=>{const pr=Object.values(v.parts||{}).filter(x=>x!=='ok'&&x).length,ph=Object.values(v.photos||{}).flat().length;return`<tr><td>${fDt(v.createdAt)}</td><td>${v.userName||'—'}</td><td style="font-weight:600;font-family:monospace">${v.plate||'—'}</td><td>${v.tipo==='saida'?'<span class="badge bg-b">Saída</span>':'<span class="badge bg-g">Chegada</span>'}</td><td>${v.km||'—'}</td><td>${pr?`<span class="badge bg-r">⚠️ ${pr}</span>`:'<span class="badge bg-g">OK</span>'}</td><td>${ph?`<span class="badge bg-b">📷 ${ph}</span>`:'-'}</td></tr>`;}).join('')}</tbody></table>`:`<div class="empty"><div class="ei">🔍</div><p>Nenhuma vistoria</p></div>`;
+}
+
+window.renderReports=async function(){
+  const days=parseInt(document.getElementById('rep-per')?.value||'30');
+  const since=new Date(Date.now()-days*86400000);
+  const s=await getDocs(query(collection(db,'trips'),orderBy('startedAt','desc')));
+  const trips=s.docs.map(d=>({id:d.id,...d.data()})).filter(t=>{const ts=t.startedAt?.toDate?t.startedAt.toDate():new Date(t.startedAt||0);return ts>=since;});
+  const byD={};
+  trips.forEach(t=>{
+    if(!byD[t.driverId])byD[t.driverId]={name:t.driverName,trips:[],ms:0,max:0,alerts:0,days:new Set()};
+    const d=byD[t.driverId];
+    d.trips.push(t);d.ms+=(t.durationMs||0);
+    if((t.maxSpeed||0)>d.max)d.max=t.maxSpeed||0;
+    d.alerts+=(t.speedAlerts||0);
+    if(t.startedAt){const ts2=t.startedAt.toDate?t.startedAt.toDate():new Date(t.startedAt);d.days.add(ts2.toDateString());}
+  });
+  const ents=Object.entries(byD);
+  document.getElementById('rep-content').innerHTML=!ents.length?`<div class="empty"><div class="ei">📈</div><p>Nenhuma viagem no período</p></div>`:`
+    <div style="background:rgba(210,153,34,.08);border:1px solid rgba(210,153,34,.3);border-radius:var(--r);padding:11px;margin-bottom:14px;font-size:13px">
+      ⚠️ Motoristas com <strong>3 ou mais alertas</strong> de velocidade acima de ${SLIM}km/h são destacados em vermelho.
+    </div>
+    ${ents.map(([uid2,d])=>{
+      const dc=d.days.size||1,avgDay=d.ms/dc,isAlert=d.alerts>=3;
+      return`<div class="rdc ${isAlert?'alert-c':''}">
+        <div class="rdc-h">
+          <div><p style="font-weight:600;font-size:15px">${d.name||'—'}</p><p style="font-size:12px;color:var(--text2)">${d.trips.length} viagem(ns) · ${dc} dia(s)</p></div>
+          <div>${isAlert?'<span class="badge bg-r">⚠️ ALERTA VELOCIDADE</span>':''}</div>
+        </div>
+        <div class="rdc-s">
+          <div class="rs"><div class="rv">${fDur(d.ms)}</div><div class="rl">Tempo total</div></div>
+          <div class="rs"><div class="rv">${fDur(avgDay)}</div><div class="rl">Média por dia</div></div>
+          <div class="rs"><div class="rv" style="color:${d.max>SLIM?'var(--red)':'var(--accent)'}">${d.max} km/h</div><div class="rl">Vel. máxima</div></div>
+        </div>
+        <div style="margin-top:11px">
+          <p style="font-size:11px;color:var(--text2);margin-bottom:7px">Vel. máxima por viagem:</p>
+          <div style="display:flex;flex-wrap:wrap;gap:5px">
+            ${d.trips.slice(0,12).map(t=>`<div style="background:var(--bg3);border-radius:6px;padding:5px 9px;font-size:11px;text-align:center"><div style="font-weight:600;color:${(t.maxSpeed||0)>SLIM?'var(--red)':'var(--text)'}">${t.maxSpeed||0} km/h</div><div style="color:var(--text3);font-size:10px">${t.startedAt?.toDate?t.startedAt.toDate().toLocaleDateString('pt-BR'):''}</div></div>`).join('')}
+          </div>
+        </div>
+        ${d.alerts?`<div style="margin-top:9px;padding:8px 11px;background:rgba(248,81,73,.1);border-radius:var(--r);font-size:12px;color:var(--red)">⚠️ ${d.alerts} alerta(s) de velocidade acima de ${SLIM}km/h${isAlert?' — Excesso recorrente!':''}</div>`:''}
+      </div>`;
+    }).join('')}`;
+};
+
+async function rVehs(){
+  const s=await getDocs(collection(db,'vehicles'));
+  const list=s.docs.map(d=>({id:d.id,...d.data()}));
+  document.getElementById('veh-tb').innerHTML=list.length?`<table><thead><tr><th>Veículo</th><th>Placa</th><th>Tipo</th><th>Ano</th><th>KM</th><th>Status</th><th></th></tr></thead><tbody>${list.map(v=>`<tr><td style="font-weight:500">${v.brand} ${v.model}</td><td style="font-family:monospace;font-weight:600">${v.plate}</td><td>${v.type||'—'}</td><td>${v.year||'—'}</td><td>${Number(v.km||0).toLocaleString('pt-BR')} km</td><td>${v.status==='available'?'<span class="badge bg-g"><span class="dot"></span>Disponível</span>':'<span class="badge bg-o"><span class="dot"></span>Em uso</span>'}</td><td><div style="display:flex;gap:5px"><button class="btn btn-s btn-sm" onclick="openVehModal('${v.id}')">✏️</button><button class="btn btn-d btn-sm" onclick="delVeh('${v.id}')">🗑</button></div></td></tr>`).join('')}</tbody></table>`:`<div class="empty"><div class="ei">🚗</div><p>Nenhum veículo</p></div>`;
+}
+
+window.openVehModal=async function(id=null){
+  editVeh=id;const v=id?(await getDoc(doc(db,'vehicles',id))).data():null;
+  document.getElementById('mv-t').textContent=v?'Editar Veículo':'Novo Veículo';
+  ['brand','model','plate','year','km'].forEach(f=>document.getElementById('mv-'+f).value=v?.[f]||'');
+  if(v)document.getElementById('mv-type').value=v.type||'Carro';
+  openM('mo-veh');
+};
+window.saveVeh=async function(){
+  const brand=document.getElementById('mv-brand').value.trim(),model=document.getElementById('mv-model').value.trim(),plate=document.getElementById('mv-plate').value.trim().toUpperCase(),year=document.getElementById('mv-year').value,type=document.getElementById('mv-type').value,km=document.getElementById('mv-km').value;
+  if(!brand||!model||!plate){toast('Preencha marca, modelo e placa','error');return;}
+  const data={brand,model,plate,year,type,km:parseInt(km)||0,status:'available'};
+  if(editVeh)await updateDoc(doc(db,'vehicles',editVeh),data);else await addDoc(collection(db,'vehicles'),data);
+  closeM('mo-veh');rVehs();toast(editVeh?'Atualizado':'Cadastrado','success');
+};
+window.delVeh=async function(id){if(!confirm('Excluir veículo?'))return;await deleteDoc(doc(db,'vehicles',id));rVehs();toast('Excluído','success');};
+
+async function rDrvs(){
+  const s=await getDocs(collection(db,'drivers'));
+  const list=s.docs.map(d=>({id:d.id,...d.data()}));
+  document.getElementById('drv-tb').innerHTML=list.length?`<table><thead><tr><th>Nome</th><th>CNH</th><th>Cat.</th><th>Telefone</th><th>E-mail</th><th></th></tr></thead><tbody>${list.map(d=>`<tr><td style="font-weight:500">${d.name} ${d.lastName||''}</td><td style="font-family:monospace">${d.cnh||'—'}</td><td><span class="badge bg-pu">${d.category||'—'}</span></td><td>${d.phone||'—'}</td><td style="color:var(--blue)">${d.email||'—'}</td><td><div style="display:flex;gap:5px"><button class="btn btn-s btn-sm" onclick="openDrvModal('${d.id}')">✏️</button><button class="btn btn-d btn-sm" onclick="delDrv('${d.id}')">🗑</button></div></td></tr>`).join('')}</tbody></table>`:`<div class="empty"><div class="ei">👤</div><p>Nenhum motorista</p></div>`;
+}
+window.openDrvModal=async function(id=null){
+  editDrv=id;const d=id?(await getDoc(doc(db,'drivers',id))).data():null;
+  document.getElementById('md-t').textContent=d?'Editar':'Novo Motorista';
+  document.getElementById('md-name').value=d?.name||'';document.getElementById('md-last').value=d?.lastName||'';
+  document.getElementById('md-cnh').value=d?.cnh||'';document.getElementById('md-ph').value=d?.phone||'';
+  document.getElementById('md-em').value=d?.email||'';
+  if(d)document.getElementById('md-cat').value=d.category||'B';
+  openM('mo-drv');
+};
+window.saveDrv=async function(){
+  const name=document.getElementById('md-name').value.trim(),lastName=document.getElementById('md-last').value.trim(),cnh=document.getElementById('md-cnh').value.trim(),category=document.getElementById('md-cat').value,phone=document.getElementById('md-ph').value.trim(),email=document.getElementById('md-em').value.trim();
+  if(!name){toast('Informe o nome','error');return;}
+  const data={name,lastName,cnh,category,phone,email};
+  if(editDrv)await updateDoc(doc(db,'drivers',editDrv),data);else await addDoc(collection(db,'drivers'),data);
+  closeM('mo-drv');rDrvs();toast(editDrv?'Atualizado':'Cadastrado','success');
+};
+window.delDrv=async function(id){if(!confirm('Excluir?'))return;await deleteDoc(doc(db,'drivers',id));rDrvs();toast('Excluído','success');};
+
+async function rUsers(){
+  const s=await getDocs(collection(db,'users'));
+  const all=s.docs.map(d=>({id:d.id,...d.data()}));
+  const pend=all.filter(u=>u.status==='pending'),rest=all.filter(u=>u.status!=='pending');
+  document.getElementById('pend-sec').innerHTML=pend.length?`<div class="card" style="border-color:rgba(210,153,34,.4);background:rgba(210,153,34,.04);margin-bottom:14px"><div class="ch" style="border-color:rgba(210,153,34,.2)"><h3 style="color:var(--yellow)">⏳ Aguardando Aprovação (${pend.length})</h3></div><div class="cb"><table><thead><tr><th>Nome</th><th>E-mail</th><th>Perfil</th><th>Ações</th></tr></thead><tbody>${pend.map(u=>`<tr><td style="font-weight:500">${u.name} ${u.lastName||''}</td><td>${u.email}</td><td>${u.role}</td><td><div style="display:flex;gap:6px"><button class="btn btn-p btn-sm" onclick="approveU('${u.id}')">✅ Aprovar</button><button class="btn btn-d btn-sm" onclick="rejectU('${u.id}')">❌ Rejeitar</button></div></td></tr>`).join('')}</tbody></table></div></div>`:'';
+  document.getElementById('users-tb').innerHTML=rest.length?`<table><thead><tr><th>Nome</th><th>E-mail</th><th>Perfil</th><th>Status</th><th>Ações</th></tr></thead><tbody>${rest.map(u=>`<tr><td style="font-weight:500">${u.name} ${u.lastName||''}</td><td style="color:var(--blue)">${u.email}</td><td>${u.role==='admin'?'<span class="badge bg-pu">Admin</span>':u.role==='operador'?'<span class="badge bg-b">Operador</span>':'<span class="badge bg-g">Motorista</span>'}</td><td>${u.status==='active'?'<span class="badge bg-g">Ativo</span>':'<span class="badge bg-r">Inativo</span>'}</td><td>${u.id!==CU?.uid?`<button class="btn btn-s btn-sm" onclick="toggleU('${u.id}','${u.status}')">${u.status==='active'?'🚫 Desativar':'✅ Ativar'}</button>`:''}</td></tr>`).join('')}</tbody></table>`:`<div class="empty"><div class="ei">👥</div><p>Nenhum usuário</p></div>`;
+}
+window.approveU=async function(id){await updateDoc(doc(db,'users',id),{status:'active'});rUsers();toast('Usuário aprovado!','success');};
+window.rejectU=async function(id){if(!confirm('Rejeitar conta?'))return;await deleteDoc(doc(db,'users',id));rUsers();toast('Rejeitado','info');};
+window.toggleU=async function(id,st){await updateDoc(doc(db,'users',id),{status:st==='active'?'inactive':'active'});rUsers();toast(st==='active'?'Usuário desativado':'Usuário ativado','info');};
+
+// Init
+window.addEventListener('load',()=>{
+  document.getElementById('sp-msg').textContent='Verificando GPS...';
+  if(navigator.geolocation){
+    navigator.geolocation.getCurrentPosition(p=>{
+      gpsPos=p;
+      document.getElementById('gps-box').style.display='none';
+      startGpsWatch();checkAuth();
+    },()=>{
+      document.getElementById('gps-box').style.display='block';
+      document.getElementById('sp-msg').style.display='none';
+    },{enableHighAccuracy:true,timeout:6000});
+  } else {
+    document.getElementById('gps-box').style.display='block';
+    document.getElementById('sp-msg').style.display='none';
+  }
+});
+
+document.querySelectorAll('.mo').forEach(e=>e.addEventListener('click',ev=>{if(ev.target===e)e.classList.remove('open');}));
+</script>
+</body>
+</html>
